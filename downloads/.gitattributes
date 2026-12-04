@@ -1,0 +1,2 @@
+*.exe -text
+SHA256.txt text eol=lf
