@@ -44,6 +44,7 @@
 @media (max-width:800px){.plugin-card{grid-template-columns:1fr}.plugin-illustration{justify-self:start;max-width:540px}}
 @media (max-width:580px){.plugin-card{gap:22px}.plugin-illustration{padding:10px}.plugin-illustration svg{max-height:160px}.contact-actions .button{max-width:100%}}
 
+.download-sha-link{display:inline-block;margin-top:10px;color:#b9b0ff;font-size:11px;text-decoration:underline;text-underline-offset:3px}.download-sha-link[hidden]{display:none}
 </style>
   <title>SoyEtoor · Miguel — Desarrollo de software</title>
   
@@ -121,15 +122,16 @@
             <h3 id="catastro-title">Gestor <span>Documental.</span></h3>
             <p>Una aplicación de escritorio para registrar, clasificar, visualizar y encontrar documentación catastral sin depender de una conexión a internet.</p>
             <div class="feature-tags"><span>Aplicación de escritorio</span><span>Python</span><span>PySide6</span><span>SQLite</span></div>
-            <div class="feature-bullets"><div><span aria-hidden="true">✓</span> Clasificación y nomenclatura de documentos</div><div><span aria-hidden="true">✓</span> Vista previa de archivos PDF</div><div><span aria-hidden="true">✓</span> Búsqueda y consulta local</div></div>
+            <div class="feature-bullets"><div><span aria-hidden="true">✓</span> Clasificación y nomenclatura de documentos</div><div><span aria-hidden="true">✓</span> Vista previa de archivos PDF</div><div><span aria-hidden="true">✓</span> Consulta, edición y auditoría de registros</div><div><span aria-hidden="true">✓</span> Exportación organizada y respaldos</div></div>
           </div>
           <div class="download-card" id="descargar">
             <div class="download-card-top"><span class="download-symbol" aria-hidden="true"><svg viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" rx="7"/><path d="M20 11v13m-5-5 5 5 5-5M12 29h16"/></svg></span><span class="platform-label"><span class="windows-icon" aria-hidden="true">⊞</span> WINDOWS</span></div>
             <h4>Tu documentación,<br>en orden.</h4>
             <p>Instala el gestor en tu equipo y empieza a organizar tus archivos desde un solo lugar.</p>
-            <div class="installer-details"><div><span>Plataforma</span><strong>Windows · Escritorio</strong></div><div><span>Versión</span><strong id="installer-version">MVP 0.1.1</strong></div><div><span>Disponibilidad</span><strong id="installer-status" aria-live="polite">Comprobando…</strong></div></div>
+            <div class="installer-details"><div><span>Plataforma</span><strong>Windows · Escritorio</strong></div><div><span>Versión</span><strong id="installer-version">1.0.0</strong></div><div><span>Disponibilidad</span><strong id="installer-status" aria-live="polite">Comprobando…</strong></div></div>
             <a class="button button-download is-disabled" id="download-button" href="#descargar" aria-disabled="true"><span id="download-label">Preparando descarga…</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 18v3h14v-3"/></svg></a>
-            <div class="download-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 4v6c0 5-4 8-9 10-5-2-9-5-9-10V7l9-4Zm-4 9 3 3 5-5"/></svg> Versión MVP · Instalador para Windows (.exe).</div>
+            <div class="download-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 4v6c0 5-4 8-9 10-5-2-9-5-9-10V7l9-4Zm-4 9 3 3 5-5"/></svg> Versión 1.0.0 · Windows x64 · Distribución piloto sin firma digital comercial.</div>
+            <a id="installer-sha-link" class="download-sha-link" hidden rel="noopener noreferrer">Verificar integridad (SHA-256)</a>
           </div>
         </article>
         <div class="secondary-grid">
@@ -173,17 +175,18 @@
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script>
 /**
- * DESCARGA DISPONIBLE — MVP 0.1.1 para Windows.
+ * Descarga de Catastro 1.0.0 para Windows. Solo activar después de publicar el EXE y SHA-256.
  * El paquete entregado incluye este instalador en downloads/.
  * En HTTP(S) comprobamos con HEAD que el archivo esté publicado.
  * En file:// permitimos el enlace local: los navegadores no permiten HEAD a archivos locales.
  * installerExternalUrl permite alojar versiones futuras en una URL HTTPS pública directa.
  */
 const SITE_CONFIG = {
-  installerLocalPath: './downloads/CatastroGestor-MVP-0.1.1-Windows-Setup.exe',
-  installerExternalUrl: '',
-  installerVersion: 'MVP 0.1.1',
-  installerFileName: 'CatastroGestor-MVP-0.1.1-Windows-Setup.exe',
+  installerLocalPath: './downloads/CatastroGestor-1.0.0-Windows-Setup.exe',
+  installerExternalUrl: '', // URL HTTPS pública DIRECTA del EXE verificado; configurar antes de fusionar.
+  installerHashUrl: '', // URL HTTPS pública DIRECTA del SHA256.txt correspondiente.
+  installerVersion: '1.0.0',
+  installerFileName: 'CatastroGestor-1.0.0-Windows-Setup.exe',
 };
 
 const menuToggle = document.querySelector('.menu-toggle');
@@ -205,6 +208,12 @@ const downloadButton = document.getElementById('download-button');
 const downloadLabel = document.getElementById('download-label');
 const installerStatus = document.getElementById('installer-status');
 const downloadNote = document.querySelector('.download-note');
+const shaLink = document.getElementById('installer-sha-link');
+const shaUrl = SITE_CONFIG.installerHashUrl.trim();
+if (/^https:\/\//i.test(shaUrl)) {
+  shaLink.href = shaUrl;
+  shaLink.hidden = false;
+}
 if (SITE_CONFIG.installerVersion.trim()) {
   document.getElementById('installer-version').textContent = SITE_CONFIG.installerVersion.trim();
 }
@@ -216,7 +225,7 @@ function makeDownloadAvailable(url, isExternal) {
   else downloadButton.removeAttribute('download');
   downloadLabel.textContent = 'Descargar para Windows';
   installerStatus.textContent = 'Disponible';
-  downloadNote.lastChild.textContent = ' Versión MVP 0.1.1 · Instalador de Windows (43.9 MiB).';
+  downloadNote.lastChild.textContent = ' Versión 1.0.0 · Windows x64 · Instalador sin firma digital comercial.';
 }
 function makeDownloadUnavailable() {
   downloadButton.href = '#descargar';
@@ -243,15 +252,22 @@ async function checkInstaller() {
     } else makeDownloadUnavailable();
     return;
   }
-  // Al abrir el paquete descargado como file://, el instalador viene en downloads/.
-  // No es posible comprobarlo con fetch por las restricciones de los navegadores.
-  if (location.protocol === 'file:') { makeDownloadAvailable(SITE_CONFIG.installerLocalPath, false); return; }
+  // Nunca activar automáticamente la descarga desde file:// sin verificar la presencia del EXE.
+  if (location.protocol === 'file:') { makeDownloadUnavailable(); return; }
   try {
     const response = await fetch(SITE_CONFIG.installerLocalPath, { method: 'HEAD', cache: 'no-store' });
     const contentType = response.headers.get('content-type') || '';
     // Algunos hosts devuelven index.html con HTTP 200 incluso cuando falta el .exe.
     if (response.ok && !contentType.includes('text/html')) {
       makeDownloadAvailable(SITE_CONFIG.installerLocalPath, false);
+      if (!shaUrl) {
+        const hashPath = './downloads/SHA256.txt';
+        const hashResponse = await fetch(hashPath, { method: 'HEAD', cache: 'no-store' });
+        if (hashResponse.ok && !(hashResponse.headers.get('content-type') || '').includes('text/html')) {
+          shaLink.href = hashPath;
+          shaLink.hidden = false;
+        }
+      }
     } else makeDownloadUnavailable();
   } catch (_) { makeDownloadUnavailable(); }
 }

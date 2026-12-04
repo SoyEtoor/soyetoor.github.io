@@ -1,0 +1,1 @@
+e68c3d72f38b1ccdae61aa8a9c7830a6d7e2beb9a4bd354d7588615d61748631  CatastroGestor-1.0.0-Windows-Setup.exe
