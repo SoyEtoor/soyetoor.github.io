@@ -209,8 +209,9 @@ const downloadLabel = document.getElementById('download-label');
 const installerStatus = document.getElementById('installer-status');
 const downloadNote = document.querySelector('.download-note');
 const shaLink = document.getElementById('installer-sha-link');
-if (/^https:\/\//i.test(SITE_CONFIG.installerHashUrl.trim())) {
-  shaLink.href = SITE_CONFIG.installerHashUrl.trim();
+const shaUrl = SITE_CONFIG.installerHashUrl.trim();
+if (/^https:\/\//i.test(shaUrl)) {
+  shaLink.href = shaUrl;
   shaLink.hidden = false;
 }
 if (SITE_CONFIG.installerVersion.trim()) {
@@ -259,6 +260,14 @@ async function checkInstaller() {
     // Algunos hosts devuelven index.html con HTTP 200 incluso cuando falta el .exe.
     if (response.ok && !contentType.includes('text/html')) {
       makeDownloadAvailable(SITE_CONFIG.installerLocalPath, false);
+      if (!shaUrl) {
+        const hashPath = './downloads/SHA256.txt';
+        const hashResponse = await fetch(hashPath, { method: 'HEAD', cache: 'no-store' });
+        if (hashResponse.ok && !(hashResponse.headers.get('content-type') || '').includes('text/html')) {
+          shaLink.href = hashPath;
+          shaLink.hidden = false;
+        }
+      }
     } else makeDownloadUnavailable();
   } catch (_) { makeDownloadUnavailable(); }
 }
